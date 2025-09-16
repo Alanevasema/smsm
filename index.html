@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>دخول الطالب</title>
+<style>
+  body { font-family: sans-serif; background: #0f172a; color: #f1f5f9; text-align: center; padding: 20px; }
+  input, button { padding: 10px; margin: 5px; border-radius: 5px; border: none; }
+  button { background: #3b82f6; color: white; cursor: pointer; }
+  button:hover { background: #2563eb; }
+  iframe { margin-top: 20px; width: 90%; height: 400px; border: none; }
+</style>
+</head>
+<body>
+  <h2>تسجيل الدخول</h2>
+  <input type="text" id="code" placeholder="أدخل الكود">
+  <button onclick="login()">دخول</button>
+  <p id="msg"></p>
+  <div id="lessons"></div>
+
+<script>
+const WEB_APP_URL = 'https://rough-rain-2e81.alaneva2.workers.dev/';
+const deviceId = localStorage.getItem('device_id') || (() => {
+    const id = 'dev-' + Math.random().toString(36).substr(2,9);
+    localStorage.setItem('device_id', id);
+    return id;
+})();
+
+async function login(){
+    const code = document.getElementById('code').value.trim();
+    const msg = document.getElementById('msg');
+    msg.textContent = 'جارٍ الاتصال...';
+    try {
+        const res = await fetch(WEB_APP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'login', code, deviceId })
+        });
+        const data = await res.json();
+        if(data.ok){
+            msg.style.color = 'lightgreen';
+            msg.textContent = '✅ تم الدخول';
+            showLessons(data.lessons);
+        } else {
+            msg.style.color = 'red';
+            msg.textContent = '❌ خطأ: ' + (data.error || 'غير معروف');
+        }
+    } catch(e){
+        msg.style.color = 'red';
+        msg.textContent = 'مشكلة اتصال: ' + e.message;
+    }
+}
+
+function showLessons(lessons){
+    const container = document.getElementById('lessons');
+    container.innerHTML = '';
+    lessons.forEach(lesson => {
+        const btn = document.createElement('button');
+        btn.textContent = lesson.lesson_name;
+        btn.onclick = () => {
+            container.innerHTML = `<iframe src="${normalizeUrl(lesson.url)}" allowfullscreen></iframe>`;
+        };
+        container.appendChild(btn);
+    });
+}
+
+function normalizeUrl(url){
+    try{
+        const u = new URL(url);
+        if(u.hostname.includes('drive.google.com') && u.pathname.includes('/view')){
+            u.pathname = u.pathname.replace('/view','/preview');
+        }
+        return u.toString();
+    }catch{
+        return url;
+    }
+}
+</script>
+</body>
+</html>
